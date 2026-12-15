@@ -43,6 +43,8 @@ export interface Experience {
   responsibilities: string[];
   /** Rendered as tags under the bullets. */
   tools?: string[];
+  /** Photo strip under the entry; click opens the full size. */
+  images?: string[];
 }
 
 export interface Education {

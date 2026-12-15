@@ -52,6 +52,27 @@ export const education: Education[] = [
 
 export const experience: Experience[] = [
   {
+    id: "exp-rebot",
+    title: "Seeed reBot Arm (LeRobot) Workshops & Revolute",
+    company: "Mentor & Hardware Support · Boston Robot Hackers",
+    location: "Boston, MA",
+    startDate: "Jul 2026",
+    endDate: "Present",
+    responsibilities: [
+      "Diagnosed CAN-FD communication faults in a shared 6-arm reBot B601-RS fleet; traced 2-3 failing arms to worn bus cabling and bad solder joints, then re-soldered and refit them.",
+      "Repaired parts broken in use: reprinted the gripper and camera mount on an arm loaned to an MIT student group, and a gripper broken during a hackathon, with recalibrated print settings.",
+      "Wrote a joint-limit guard for LeRobot leader-follower teleoperation that keeps the follower arm out of unsafe joint ranges.",
+      "Troubleshot arms live at weekly workshops (4+ sessions) and a 30-32 person build night, keeping teleoperation and data-collection sessions running.",
+      "At Revolute, Boston's first robotics and physical AI hackathon: set up, wired and tested 2 Jetson Orin Nano and reBot arm stacks, and co-led day-of hardware troubleshooting across the $15k sponsored fleet.",
+    ],
+    tools: ["CAN-FD", "Soldering", "Multimeter", "LeRobot", "Jetson Orin Nano", "FDM Printing"],
+    images: [
+      "/gallery/rebot-formlabs-bench.jpg",
+      "/gallery/rebot-workshop-teleop.jpg",
+      "/gallery/rebot-build-night.jpg",
+    ],
+  },
+  {
     id: "exp1",
     title: "4-DOF SCARA Robot: Kinematics & Structural Design",
     company: "Robotics & CAD Intern · IIT Bombay (via 1Stop.ai)",
@@ -114,7 +135,7 @@ export const projects: Project[] = [
     title: "Roma: SO-101 Follower Arm Tools",
     shortTitle: "Roma",
     category: "Manipulators & Control",
-    dates: "November 2026 to Present",
+    dates: "October 2026 to Present",
     status: "in-progress",
     description: "Python tooling to bring up a standalone SO-101 follower arm: scan and number the servos, calibrate them, drive the arm from a browser panel, and control it with a PlayStation controller including Cartesian IK.",
     fullDescription: "The SO-101 is six Feetech STS3215 servos on a single daisy-chained half-duplex bus. Getting one running standalone means numbering the motors, calibrating each joint against its limit window, and giving yourself a way to drive it that will not break the hardware. The goal was a set of small tools that do exactly that and nothing more, with the safety checks on the server side, as the groundwork before moving to LeRobot for recording data and training policies.",
@@ -414,6 +435,9 @@ export const galleryItems: GalleryItem[] = [
   { src: "/gallery/moteus-debug.mp4",         caption: "Debugging a Moteus controller",                category: "robotics", video: true },
   { src: "/gallery/rebotfailing.mp4",         caption: "reBOT arm not cooperating",                    category: "robotics", video: true },
   { src: "/gallery/pros-cad.jpg",             caption: "Powered ankle prosthesis — CAD",               category: "robotics" },
+  { src: "/gallery/rebot-formlabs-bench.jpg",  caption: "reBot arm fleet on the bench at Formlabs",         category: "robotics" },
+  { src: "/gallery/rebot-workshop-teleop.jpg", caption: "Teleoperating a reBot arm at a weekly workshop",   category: "robotics" },
+  { src: "/gallery/rebot-build-night.jpg",     caption: "reBot build night with Boston Robot Hackers",      category: "fun" },
   { src: "/gallery/rebot-teleop-makerspace.mp4", caption: "Teaching local makerspace visitors and tutorial", category: "robotics", video: true },
   { src: "/gallery/pros-v2-hand.jpg",         caption: "Powered ankle prosthesis — linkage",           category: "robotics" },
   { src: "/gallery/pros-v2-bench.jpg",        caption: "Powered ankle prosthesis — bench testing",     category: "robotics" },

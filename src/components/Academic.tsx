@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { education, experience, publications } from '../data/portfolioData';
 import { Reveal } from './Reveal';
 import SectionHead from './SectionHead';
@@ -14,6 +15,10 @@ const pad = (n: number) => String(n + 1).padStart(2, '0');
  * capped at a comfortable measure. One thing at a time, top to bottom.
  */
 export default function Academic() {
+  /* Experience entries can carry photos; clicking one opens it full size in
+     the same viewer the gallery uses. */
+  const [shot, setShot] = useState<string | null>(null);
+
   return (
     <section id="academic" className="section-pad section-alt">
       <div className="max-w-6xl mx-auto px-6">
@@ -76,6 +81,22 @@ export default function Academic() {
                         {x.tools.map(t => <span key={t} className="tag tag-sm">{t}</span>)}
                       </div>
                     )}
+
+                    {x.images && x.images.length > 0 && (
+                      <div className="exp-shots">
+                        {x.images.map(src => (
+                          <button
+                            key={src}
+                            type="button"
+                            className="exp-shot"
+                            onClick={() => setShot(src)}
+                            aria-label={`Open a photo from ${x.title} full size`}
+                          >
+                            <img src={src} alt="" loading="lazy" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </li>
               ))}
@@ -123,6 +144,28 @@ export default function Academic() {
           </div>
         </Reveal>
       </div>
+
+      {shot && (
+        <div
+          className="gal-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photo"
+          onClick={() => setShot(null)}
+        >
+          <div className="gal-modal-inner" onClick={e => e.stopPropagation()}>
+            <div className="gal-modal-top">
+              <span className="gal-count" />
+              <button className="gal-modal-close" onClick={() => setShot(null)} autoFocus>
+                Close ✕
+              </button>
+            </div>
+            <div className="gal-modal-media">
+              <img src={shot} alt="" />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
