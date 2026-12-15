@@ -6,6 +6,8 @@ export interface Project {
   shortTitle?: string;
   /** Free text date range, e.g. "January 2026 to July 2026". */
   dates?: string;
+  /** Optional demo clip (.mp4), shown above the photos in the modal. */
+  video?: string;
   category: string;
   thumbnail?: string;
   images?: string[];      // photo strip in card + gallery in modal

@@ -39,7 +39,8 @@ const GROUPS: {
     heroPos: '52% 68%',   // the robot, not the shoulder above it
     blurb: 'Legged locomotion, SLAM navigation and agents that decide where to go next.',
     categories: ['Legged Robots/ Quadrupeds', 'Autonomous Navigation',
-                 'Reinforcement Learning', 'Autonomous Systems'],
+                 'Reinforcement Learning', 'Autonomous Systems',
+                 'Manipulators & Control'],
   },
   {
     id: 'wearable',

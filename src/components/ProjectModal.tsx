@@ -29,6 +29,31 @@ export default function ProjectModal({ project, onClose }: Props) {
             </button>
           </div>
 
+          {/* ── Demo clip ── */}
+          {project.video && (
+            <div style={{ padding: '1.2rem 1.8rem 0' }}>
+              <p className="font-mono" style={{ fontSize: '0.65rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--accent)', marginBottom: '0.6rem' }}>
+                Demo
+              </p>
+              {/* Not autoplayed: it has sound, and a modal that starts making
+                  noise the moment it opens is hostile. preload="metadata"
+                  fetches the header only, so the clip costs nothing until
+                  someone presses play. */}
+              <video
+                src={project.video}
+                controls
+                preload="metadata"
+                playsInline
+                style={{
+                  width: '100%',
+                  display: 'block',
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg-alt)',
+                }}
+              />
+            </div>
+          )}
+
           {/* ── Image gallery strip ── */}
           {hasImages && (
             <div style={{ padding: '1.2rem 1.8rem 0' }}>
