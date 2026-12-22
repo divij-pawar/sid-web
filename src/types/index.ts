@@ -1,6 +1,13 @@
 export interface Project {
   id: string;
   title: string;
+  /** Short label for tiles and the index panel. Falls back to `title`,
+   *  which stays the full line shown in the modal. */
+  shortTitle?: string;
+  /** Free text date range, e.g. "January 2026 to July 2026". */
+  dates?: string;
+  /** Optional demo clip (.mp4), shown above the photos in the modal. */
+  video?: string;
   category: string;
   thumbnail?: string;
   images?: string[];      // photo strip in card + gallery in modal
@@ -11,6 +18,7 @@ export interface Project {
   objectives: string[];
   results: string[];
   keyTakeaways: string[];
+  goals: string[];
   github?: string;
 }
 
@@ -33,6 +41,10 @@ export interface Experience {
   startDate: string;
   endDate: string;
   responsibilities: string[];
+  /** Rendered as tags under the bullets. */
+  tools?: string[];
+  /** Photo strip under the entry; click opens the full size. */
+  images?: string[];
 }
 
 export interface Education {
@@ -53,6 +65,7 @@ export interface Skill {
 
 export interface BlogPost {
   slug: string;            // filename without .md — also the URL: #/blog/<slug>
+  kind: 'blog' | 'news';   // which folder it came from; drives which section shows it
   title: string;
   date: string;            // ISO, e.g. 2026-08-15
   excerpt: string;         // falls back to the first paragraph
@@ -71,4 +84,29 @@ export interface Comment {
   body: string;
   created_at: string;
   is_hidden: boolean;
+}
+
+/** One slide in the home-page carousel. */
+export interface Highlight {
+  id: string;
+  /** Path under /public. Any aspect ratio: the frame letterboxes, never crops. */
+  src: string;
+  caption: string;
+  /** true for .mp4 — renders a <video> with a preview frame. */
+  video?: boolean;
+  /** Optional still for a video preview; without one the browser paints
+   *  the frame at 0.1s. */
+  poster?: string;
+  /** Only matters if a frame ever crops; `contain` means it usually will not. */
+  objectPosition?: string;
+}
+
+export interface GalleryItem {
+  src: string;
+  caption: string;
+  /** Two buckets only: 'robotics' for project + debugging work, 'fun' for
+      everything social, outdoors and event-related. */
+  category: 'robotics' | 'fun';
+  /** true for .mp4 — the gallery renders a <video> instead of an <img>. */
+  video?: boolean;
 }

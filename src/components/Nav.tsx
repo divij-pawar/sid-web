@@ -1,22 +1,32 @@
 import { useState, useEffect } from 'react';
-import { personalInfo } from '../data/portfolioData';
-import { useHashRoute, goHome } from '../lib/useHashRoute';
+import { useHashRoute, goHome, navigate } from '../lib/useHashRoute';
+import { resume } from '../lib/resume';
 
-const LINKS = [
-  { id: 'about',        label: 'About' },
-  { id: 'projects',     label: 'Projects' },
-  { id: 'skills',       label: 'Skills' },
-  { id: 'gallery',      label: 'Gallery' },
-  { id: 'blog',         label: 'Blog' },
-  { id: 'experience',   label: 'Experience' },
-  { id: 'education',    label: 'Education' },
-  { id: 'publications', label: 'Publications' },
-  { id: 'contact',      label: 'Contact' },
+/* One ordered list so routes and scroll targets can interleave: Portfolio
+   is a page of its own but belongs after Background in the reading order,
+   not tacked on after Contact.
+
+   `covers` is every section a scroll link owns, which keeps the right one
+   lit while you scroll through the rest of its group. */
+type NavItem =
+  | { kind: 'scroll'; label: string; target: string; covers: string[] }
+  | { kind: 'route';  label: string; to: string; route: string };
+
+const LINKS: NavItem[] = [
+  { kind: 'scroll', label: 'About',      target: 'index',    covers: ['index'] },
+  { kind: 'scroll', label: 'Background', target: 'academic', covers: ['academic'] },
+  { kind: 'route',  label: 'Portfolio',  to: '/portfolio',   route: 'portfolio' },
+  { kind: 'scroll', label: 'Blog',       target: 'writing',  covers: ['writing'] },
+  { kind: 'route',  label: 'Gallery',    to: '/gallery',     route: 'gallery' },
 ];
+
+/** Which nav group owns the section currently in view. */
+const groupFor = (sectionId: string) =>
+  LINKS.find(l => l.kind === 'scroll' && l.covers.includes(sectionId))?.label ?? '';
 
 function SunIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       <circle cx="12" cy="12" r="4" />
       <line x1="12" y1="2"  x2="12" y2="5" />
       <line x1="12" y1="19" x2="12" y2="22" />
@@ -32,7 +42,7 @@ function SunIcon() {
 
 function MoonIcon() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   );
@@ -42,21 +52,9 @@ function ThemeToggle({ dark, onToggle }: { dark: boolean; onToggle: () => void }
   return (
     <button
       onClick={onToggle}
+      className="theme-toggle"
       title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 36,
-        height: 36,
-        borderRadius: '50%',
-        border: '1.5px solid var(--border)',
-        background: 'var(--surface)',
-        cursor: 'pointer',
-        color: dark ? 'var(--lemon)' : 'var(--accent)',
-        transition: 'border-color 0.2s, color 0.2s, background 0.2s',
-        flexShrink: 0,
-      }}
+      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
     >
       {dark ? <MoonIcon /> : <SunIcon />}
     </button>
@@ -83,54 +81,70 @@ export default function Nav() {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener('scroll', onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Re-observe whenever the route changes — the home sections unmount while a
-  // blog post is open, so the observer from the previous render is stale.
+  // Whichever section fills the most of the screen is the current one.
+  // A fixed scroll line breaks on short sections: centring a short section
+  // leaves a taller neighbour across the top of the viewport, and the line
+  // picks the neighbour.
   useEffect(() => {
     if (!onHome) { setActive(''); return; }
-    const sections = document.querySelectorAll('section[id]');
-    const obs = new IntersectionObserver(
-      entries => entries.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }),
-      { rootMargin: '-40% 0px -55% 0px' }
-    );
-    sections.forEach(s => obs.observe(s));
-    return () => obs.disconnect();
+
+    const pick = () => {
+      const vh = window.innerHeight;
+      let current = '', mostVisible = 0;
+      document.querySelectorAll('section[id]').forEach(sec => {
+        const r = sec.getBoundingClientRect();
+        const visible = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+        if (visible > mostVisible) { mostVisible = visible; current = sec.id; }
+      });
+      setActive(current);
+    };
+
+    pick();
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(pick);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, [onHome]);
 
   const scrollTo = (id: string) => {
     setOpen(false);
     if (onHome) document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    else goHome(id);   // leave the post first, then scroll to the section
+    else goHome(id);   // leave the post or gallery first, then scroll
   };
 
   return (
-    <nav className={`nav-base ${scrolled ? 'nav-scrolled' : ''}`}>
-      <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-        {/* Logo */}
+    <nav className={`nav-base ${scrolled || !onHome ? 'nav-scrolled' : ''}`}>
+      <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between">
         <button
           onClick={() => (onHome ? window.scrollTo({ top: 0, behavior: 'smooth' }) : goHome())}
-          className="font-display text-2xl"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
+          className="nav-logo"
+          aria-label="Back to top"
         >
-          SM<span style={{ color: 'var(--accent)' }}>_</span>
+          siddhi more
         </button>
 
-        {/* Desktop: links + toggle + resume */}
+        {/* Desktop */}
         <div className="hidden md:flex items-center gap-7">
           {LINKS.map(l => (
             <button
-              key={l.id}
-              onClick={() => scrollTo(l.id)}
-              className="font-mono"
-              style={{
-                background: 'none', border: 'none', cursor: 'pointer',
-                fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase',
-                color: active === l.id ? 'var(--accent)' : 'var(--muted)',
-                transition: 'color 0.2s',
-              }}
+              key={l.label}
+              onClick={() => (l.kind === 'route' ? navigate(l.to) : scrollTo(l.target))}
+              className={`nav-link ${
+                (l.kind === 'route' ? route.name === l.route : groupFor(active) === l.label)
+                  ? 'nav-link-active' : ''
+              }`}
             >
               {l.label}
             </button>
@@ -138,12 +152,12 @@ export default function Nav() {
 
           <ThemeToggle dark={dark} onToggle={() => setDark(d => !d)} />
 
-          <a href={personalInfo.resumeUrl} target="_blank" rel="noreferrer" className="btn-primary" style={{ padding: '0.45rem 1rem', fontSize: '0.68rem' }}>
-            Resume ↗
+          <a {...resume.linkProps} className="btn-primary">
+            {resume.name} <span aria-hidden="true">{resume.glyph}</span>
           </a>
         </div>
 
-        {/* Mobile: toggle + hamburger */}
+        {/* Mobile */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <div className="md:hidden">
             <ThemeToggle dark={dark} onToggle={() => setDark(d => !d)} />
@@ -151,37 +165,41 @@ export default function Nav() {
           <button
             className="md:hidden"
             onClick={() => setOpen(o => !o)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
           >
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
               {open
-                ? <><line x1="2" y1="2" x2="20" y2="20" stroke="currentColor" strokeWidth="2"/><line x1="20" y1="2" x2="2" y2="20" stroke="currentColor" strokeWidth="2"/></>
-                : <><line x1="2" y1="5"  x2="20" y2="5"  stroke="currentColor" strokeWidth="2"/><line x1="2" y1="11" x2="20" y2="11" stroke="currentColor" strokeWidth="2"/><line x1="2" y1="17" x2="20" y2="17" stroke="currentColor" strokeWidth="2"/></>
+                ? <><line x1="2" y1="2" x2="20" y2="20" stroke="currentColor" strokeWidth="1.6"/><line x1="20" y1="2" x2="2" y2="20" stroke="currentColor" strokeWidth="1.6"/></>
+                : <><line x1="2" y1="5"  x2="20" y2="5"  stroke="currentColor" strokeWidth="1.6"/><line x1="2" y1="11" x2="20" y2="11" stroke="currentColor" strokeWidth="1.6"/><line x1="2" y1="17" x2="20" y2="17" stroke="currentColor" strokeWidth="1.6"/></>
               }
             </svg>
           </button>
         </div>
       </div>
 
-      {/* Mobile menu */}
       {open && (
-        <div style={{ background: 'var(--bg)', borderTop: '1px solid var(--border)' }}>
+        <div className="mobile-menu">
           {LINKS.map(l => (
             <button
-              key={l.id}
-              onClick={() => scrollTo(l.id)}
-              style={{
-                display: 'block', width: '100%', textAlign: 'left',
-                padding: '0.85rem 1.5rem', background: 'none', border: 'none',
-                borderBottom: '1px solid var(--border)', cursor: 'pointer',
-                fontFamily: "'JetBrains Mono', monospace", fontSize: '0.72rem',
-                letterSpacing: '0.12em', textTransform: 'uppercase',
-                color: active === l.id ? 'var(--accent)' : 'var(--muted)',
+              key={l.label}
+              onClick={() => {
+                if (l.kind === 'route') { setOpen(false); navigate(l.to); }
+                else scrollTo(l.target);
               }}
+              className="mobile-link"
+              style={
+                (l.kind === 'route' ? route.name === l.route : groupFor(active) === l.label)
+                  ? { color: 'var(--text)' } : undefined
+              }
             >
               {l.label}
             </button>
           ))}
+          <a {...resume.linkProps} className="mobile-link" onClick={() => setOpen(false)}>
+            {resume.name} {resume.glyph}
+          </a>
         </div>
       )}
     </nav>
